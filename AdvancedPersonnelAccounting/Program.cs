@@ -10,12 +10,11 @@ namespace AdvancedPersonnelAccounting
         {
             const string AddDossierCommand = "1";
             const string DeleteDossierCommand = "2";
-            const string GetAllDossiersCommand = "3";
+            const string ShowAllDossiersCommand = "3";
+            const string ExitCommand = "4";
 
-            List<string> names = new List<string>();
             Dictionary<string, List<string>> positionToEmployees = new Dictionary<string, List<string>>();
 
-            string userInput;
 
             bool isWork = true;
 
@@ -27,24 +26,29 @@ namespace AdvancedPersonnelAccounting
                 Console.WriteLine("Список команд:");
                 Console.WriteLine($"{AddDossierCommand} - добавить досье.");
                 Console.WriteLine($"{DeleteDossierCommand} - удалить досье.");
-                Console.WriteLine($"{GetAllDossiersCommand} - вывести все досье на консоль.");
+                Console.WriteLine($"{ShowAllDossiersCommand} - вывести все досье на консоль.");
+                Console.WriteLine($"{ExitCommand} - выйти из программы.");
 
                 Console.Write("Введите ваш выбор: ");
 
-                userInput = Console.ReadLine();
+                string userInput = Console.ReadLine();
 
                 switch (userInput)
                 {
                     case AddDossierCommand:
-                        AddDossier(names, positionToEmployees);
+                        AddDossier(positionToEmployees);
                         break;
 
                     case DeleteDossierCommand:
                         DeleteDossier(positionToEmployees);
                         break;
 
-                    case GetAllDossiersCommand:
-                        GetAllDossiers(positionToEmployees);
+                    case ShowAllDossiersCommand:
+                        ShowAllDossiers(positionToEmployees);
+                        break;
+
+                    case ExitCommand:
+                        isWork = false;
                         break;
 
                     default:
@@ -54,7 +58,7 @@ namespace AdvancedPersonnelAccounting
             }
         }
 
-        static void AddDossier(List<string> names, Dictionary<string, List<string>> positionToEmployees)
+        static void AddDossier(Dictionary<string, List<string>> positionToEmployees)
         {
             bool isInputCorrect = false;
 
@@ -65,7 +69,6 @@ namespace AdvancedPersonnelAccounting
                 string fullName = Console.ReadLine();
 
                 isInputCorrect = ValidateInput(fullName);
-
                 bool isFullName = false;
 
                 if (isInputCorrect)
@@ -74,7 +77,6 @@ namespace AdvancedPersonnelAccounting
                 if (isFullName)
                 {
                     bool isTryingInput = true;
-                    bool isEmployeeAvailable = false;
                     string position;
 
                     do
@@ -87,35 +89,19 @@ namespace AdvancedPersonnelAccounting
 
                         if (isInputCorrect)
                         {
-                            isEmployeeAvailable = IsEmployeeAvailable(fullName, positionToEmployees);
-                            bool isEmployeeAlreadyInPosition = false;
-
-                            if (isEmployeeAvailable)
-                                isEmployeeAlreadyInPosition = IsEmployeeInPosition(fullName, position, positionToEmployees);
+                            bool isEmployeeAlreadyInPosition;
+                            isEmployeeAlreadyInPosition = IsEmployeeInPosition(fullName, position, positionToEmployees);
 
                             if (isEmployeeAlreadyInPosition)
-                            {
                                 Console.WriteLine($"Сотрудник {fullName} уже занимает указанную должность.\nВыберите другую должность");
-                            }
                             else
-                            {
                                 isTryingInput = false;
-                            }
                         }
                         else
                         {
                             HandleInputError();
                         }
-
                     } while (isTryingInput);
-
-                    if (isEmployeeAvailable == false)
-                    {
-                        names = AddNewEmployee(fullName, names, out bool isEmployeeAdded);
-
-                        if (isEmployeeAdded)
-                            Console.WriteLine($"Сотрудник {fullName} добавлен.");
-                    }
 
                     bool isPositionAvailable = IsPositionAvailable(position, positionToEmployees);
 
@@ -145,14 +131,6 @@ namespace AdvancedPersonnelAccounting
             }
         }
 
-        static List<string> AddNewEmployee(string fullName, List<string> names, out bool isEmployeeAdded)
-        {
-            names.Add(fullName);
-            isEmployeeAdded = IsEmployeeAdded(fullName, names);
-
-            return names;
-        }
-
         static Dictionary<string, List<string>> AddNewPosition(string position, Dictionary<string, List<string>> positionsToEmployees, out bool isPositionAdded)
         {
             positionsToEmployees[position] = new List<string>();
@@ -161,18 +139,9 @@ namespace AdvancedPersonnelAccounting
             return positionsToEmployees;
         }
 
-        static bool IsEmployeeAdded(string fullName, List<string> names)
-        {
-            bool isAdded = names.Contains(fullName);
-
-            return isAdded;
-        }
-
         static bool IsPositionAdded(string position, Dictionary<string, List<string>> positionToEmployees)
         {
-            bool isPositionAdded = positionToEmployees.ContainsKey(position);
-
-            return isPositionAdded;
+            return positionToEmployees.ContainsKey(position);
         }
 
         static void DeleteDossier(Dictionary<string, List<string>> positionsToEmployees)
@@ -242,15 +211,11 @@ namespace AdvancedPersonnelAccounting
             foreach (KeyValuePair<string, List<string>> position in positionsToEmployees)
             {
                 if (position.Value.Count == 0)
-                {
                     keysToRemove.Add(position.Key);
-                }
             }
 
             foreach (string key in keysToRemove)
-            {
                 positionsToEmployees.Remove(key);
-            }
 
             deletedPositions = keysToRemove.ToArray();
             bool isEmptyPositionsDeleted = keysToRemove.Count > 0;
@@ -269,52 +234,25 @@ namespace AdvancedPersonnelAccounting
         static bool IsFullName(string fullName)
         {
             string[] nameParts = fullName.Split();
+            int fullNamePartsAmount = 3;
 
-            if (nameParts.Length == 3)
-                return true;
-            else
-                return false;
-        }
-
-        static bool IsEmployeeAvailable(string fullName, Dictionary<string, List<string>> positionsToEmployees)
-        {
-            bool isEmployeeAvailable = false;
-
-            foreach (KeyValuePair<string, List<string>> position in positionsToEmployees)
-            {
-                if (position.Value.Contains(fullName))
-                {
-                    isEmployeeAvailable = true;
-                    break;
-                }
-            }
-
-            return isEmployeeAvailable;
+            return nameParts.Length == fullNamePartsAmount;
         }
 
         static bool IsEmployeeInPosition(string fullName, string position, Dictionary<string, List<string>> positionsToEmployees)
         {
             if (positionsToEmployees.ContainsKey(position))
-            {
-                if (positionsToEmployees[position].Contains(fullName))
-                    return true;
-                else
-                    return false;
-            }
+                return positionsToEmployees[position].Contains(fullName);
             else
-            {
                 return false;
-            }
         }
 
         static bool IsPositionAvailable(string position, Dictionary<string, List<string>> positionsToEmployees)
         {
-            bool isPositionAvailable = positionsToEmployees.ContainsKey(position);
-
-            return isPositionAvailable;
+            return positionsToEmployees.ContainsKey(position);
         }
 
-        static void GetAllDossiers(Dictionary<string, List<string>> positionToEmployees)
+        static void ShowAllDossiers(Dictionary<string, List<string>> positionToEmployees)
         {
             if (positionToEmployees.Count > 0)
             {
