@@ -6,7 +6,7 @@ namespace AdvancedPersonnelAccounting
 {
     internal class Program
     {
-        static void Main(string[] args)
+        static void Main(string[] _)
         {
             const string AddDossierCommand = "1";
             const string DeleteDossierCommand = "2";
@@ -14,7 +14,6 @@ namespace AdvancedPersonnelAccounting
             const string ExitCommand = "4";
 
             Dictionary<string, List<string>> positionToEmployees = new Dictionary<string, List<string>>();
-
 
             bool isWork = true;
 
@@ -58,124 +57,112 @@ namespace AdvancedPersonnelAccounting
             }
         }
 
-        static void AddDossier(Dictionary<string, List<string>> positionToEmployees)
+        static void AddDossier(Dictionary<string, List<string>> positionsToEmployees)
         {
-            bool isInputCorrect = false;
+            string fullName = GetFullName();
+            string position = GetPosition();
 
-            while (isInputCorrect == false)
+            bool isPositionAvailable = IsPositionAvailable(position, positionsToEmployees);
+
+            if (isPositionAvailable == false)
+            {
+                AddNewPosition(position, positionsToEmployees);
+                Console.WriteLine($"Должность {position} добавлена.");
+            }
+
+            positionsToEmployees[position].Add(fullName);
+            Console.WriteLine($"Сотрудник {fullName} добавлен в должности {position}");
+
+            Console.ReadKey();
+        }
+
+        static string GetFullName()
+        {
+            bool isNameValid;
+            bool isFullName = false;
+            string fullName = string.Empty;
+
+            while (isFullName == false)
             {
                 Console.Write("Введите ФИО, используя пробел для промежутка: ");
 
-                string fullName = Console.ReadLine();
+                fullName = Console.ReadLine();
 
-                isInputCorrect = ValidateInput(fullName);
-                bool isFullName = false;
+                isNameValid = IsInputValid(fullName);
 
-                if (isInputCorrect)
+                if (isNameValid)
                     isFullName = IsFullName(fullName);
 
-                if (isFullName)
-                {
-                    bool isTryingInput = true;
-                    string position;
-
-                    do
-                    {
-                        Console.Write("Введите должность: ");
-
-                        position = Console.ReadLine();
-
-                        isInputCorrect = ValidateInput(position);
-
-                        if (isInputCorrect)
-                        {
-                            bool isEmployeeAlreadyInPosition;
-                            isEmployeeAlreadyInPosition = IsEmployeeInPosition(fullName, position, positionToEmployees);
-
-                            if (isEmployeeAlreadyInPosition)
-                                Console.WriteLine($"Сотрудник {fullName} уже занимает указанную должность.\nВыберите другую должность");
-                            else
-                                isTryingInput = false;
-                        }
-                        else
-                        {
-                            HandleInputError();
-                        }
-                    } while (isTryingInput);
-
-                    bool isPositionAvailable = IsPositionAvailable(position, positionToEmployees);
-
-                    if (isPositionAvailable == false)
-                    {
-                        positionToEmployees = AddNewPosition(position, positionToEmployees, out bool isPositionAdded);
-
-                        if (isPositionAdded)
-                            Console.WriteLine($"Должность {position} добавлена.");
-                        else
-                            HandleInputError();
-                    }
-
-                    positionToEmployees[position].Add(fullName);
-
-                    bool isDossierAdded = positionToEmployees[position].Contains(fullName);
-
-                    if (isDossierAdded)
-                        Console.WriteLine($"Сотрудник {fullName} добавлен в должности {position}");
-
-                    Console.ReadKey();
-                }
-                else
-                {
+                if (isNameValid == false || isFullName == false)
                     HandleInputError();
-                }
             }
+
+            return fullName;
         }
 
-        static Dictionary<string, List<string>> AddNewPosition(string position, Dictionary<string, List<string>> positionsToEmployees, out bool isPositionAdded)
+        static string GetPosition()
+        {
+            bool isValidPosition = false;
+            string position = string.Empty;
+
+            while (isValidPosition == false)
+            {
+                Console.Write("Введите должность: ");
+
+                position = Console.ReadLine();
+
+                isValidPosition = IsInputValid(position);
+
+                if (isValidPosition == false)
+                    HandleInputError();
+            }
+
+            return position;
+        }
+
+        static void AddNewPosition(string position, Dictionary<string, List<string>> positionsToEmployees)
         {
             positionsToEmployees[position] = new List<string>();
-            isPositionAdded = IsPositionAdded(position, positionsToEmployees);
-
-            return positionsToEmployees;
-        }
-
-        static bool IsPositionAdded(string position, Dictionary<string, List<string>> positionToEmployees)
-        {
-            return positionToEmployees.ContainsKey(position);
         }
 
         static void DeleteDossier(Dictionary<string, List<string>> positionsToEmployees)
         {
-            Console.Write("Для удаления введите ФИО сотрудника через пробел: ");
+            string position = GetPosition();
+            DeleteEmployee(position, positionsToEmployees);
+            DeleteEmptyPositions(positionsToEmployees, position);
 
-            string name = Console.ReadLine();
+            Console.ReadKey();
+        }
 
-            bool isInputCorrect = ValidateInput(name);
-
-            if (isInputCorrect)
+        static void DeleteEmployee(string deletingPosition, Dictionary<string, List<string>> positionsToEmployees)
+        {
+            if (positionsToEmployees.ContainsKey(deletingPosition))
             {
-                bool isEmployeeDeleted = DeleteEmployee(name, positionsToEmployees, out List<string> employeeDeletedPositions);
-                bool isEmptyPositionDeleted;
+                Console.WriteLine($"Сотрудники занимающие должность - {deletingPosition}:");
 
-                if (isEmployeeDeleted)
+                int positionNumber = 1;
+
+                foreach (string employee in positionsToEmployees[deletingPosition])
+                    Console.WriteLine($"{positionNumber++}. {employee}");
+
+                Console.Write("\nВведите порядковый номер удаляемого сотрудника: ");
+
+                string userInput = Console.ReadLine();
+                int indexShifter = 1;
+                int employeesCount = positionsToEmployees[deletingPosition].Count;
+                int firstIndex = 0;
+
+                if(int.TryParse(userInput, out int number))
                 {
-                    string employeeDeletedPositionsString = string.Join(", ", employeeDeletedPositions);
-                    Console.WriteLine($"Сотрудник {name} успешно удален с позиций: {employeeDeletedPositionsString}");
-
-                    isEmptyPositionDeleted = DeleteEmptyPositions(positionsToEmployees, out string[] deletedPositions);
-
-                    if (isEmptyPositionDeleted)
+                    if (number >= firstIndex && number <= employeesCount)
                     {
-                        string emptyDeletedPositionsString = string.Join(", ", deletedPositions);
-                        Console.WriteLine($"Успешно удалены пустые позиции: {emptyDeletedPositionsString}");
+                        int deletionIndex = number - indexShifter;
+                        string deletingEmployeeFullName = positionsToEmployees[deletingPosition][deletionIndex];
+                        positionsToEmployees[deletingPosition].RemoveAt(deletionIndex);
+
+                        Console.WriteLine($"Сотрудник {deletingEmployeeFullName} успешно удален с позиции: {deletingPosition}");
                     }
                 }
-                else
-                {
-                    Console.WriteLine("Сотрудник не найден.");
-                }
-
-                Console.ReadKey();
             }
             else
             {
@@ -183,47 +170,16 @@ namespace AdvancedPersonnelAccounting
             }
         }
 
-        static bool DeleteEmployee(string name, Dictionary<string, List<string>> positionsToEmployees, out List<string> deletedEmployeePositions)
+        static void DeleteEmptyPositions(Dictionary<string, List<string>> positionsToEmployees, string deletingPosition)
         {
-            deletedEmployeePositions = new List<string>();
-
-            foreach (KeyValuePair<string, List<string>> position in positionsToEmployees)
+            if (positionsToEmployees[deletingPosition].Count == 0)
             {
-                bool isPositionContainsEmployee = position.Value.Contains(name);
-
-                if (isPositionContainsEmployee)
-                {
-                    position.Value.Remove(name);
-                    deletedEmployeePositions.Add(position.Key);
-                }
+                positionsToEmployees.Remove(deletingPosition);
+                Console.WriteLine($"Удалена пустая позиция: {deletingPosition}");
             }
-
-            if (deletedEmployeePositions.Count > 0)
-                return true;
-
-            return false;
         }
 
-        static bool DeleteEmptyPositions(Dictionary<string, List<string>> positionsToEmployees, out string[] deletedPositions)
-        {
-            List<string> keysToRemove = new List<string>();
-
-            foreach (KeyValuePair<string, List<string>> position in positionsToEmployees)
-            {
-                if (position.Value.Count == 0)
-                    keysToRemove.Add(position.Key);
-            }
-
-            foreach (string key in keysToRemove)
-                positionsToEmployees.Remove(key);
-
-            deletedPositions = keysToRemove.ToArray();
-            bool isEmptyPositionsDeleted = keysToRemove.Count > 0;
-
-            return isEmptyPositionsDeleted;
-        }
-
-        static bool ValidateInput(string text)
+        static bool IsInputValid(string text)
         {
             return Regex.IsMatch(text, @"\p{IsCyrillic}")
                    || Regex.IsMatch(text, @"\p{IsCyrillic}+\s")
@@ -237,14 +193,6 @@ namespace AdvancedPersonnelAccounting
             int fullNamePartsAmount = 3;
 
             return nameParts.Length == fullNamePartsAmount;
-        }
-
-        static bool IsEmployeeInPosition(string fullName, string position, Dictionary<string, List<string>> positionsToEmployees)
-        {
-            if (positionsToEmployees.ContainsKey(position))
-                return positionsToEmployees[position].Contains(fullName);
-            else
-                return false;
         }
 
         static bool IsPositionAvailable(string position, Dictionary<string, List<string>> positionsToEmployees)
